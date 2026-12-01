@@ -1,10 +1,10 @@
-# 🎯 Multibagger Hunter: Autonomous US Equity & Swing Setup Radar
+# ✈️ Travel Agent (`travel-agent`): Autonomous Global Mobility & Sponsorship Radar
 
-[![Multibagger Hunter Workflow](https://github.com/riyankhamdani/multibagger-hunter/actions/workflows/agent.yml/badge.svg)](https://github.com/riyankhamdani/multibagger-hunter/actions)
+[![Travel Agent Workflow](https://github.com/riyankhamdani/travel-agent/actions/workflows/agent.yml/badge.svg)](https://github.com/riyankhamdani/travel-agent/actions)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-An autonomous, serverless US equity screening and swing-setup alert pipeline engineered to surface asymmetric risk-to-reward opportunities. It filters high-momentum tickers, enriches setups with real-time news catalysts via Tavily Search API, validates thesis fundamentals with Gemini AI, and delivers structured trade execution parameters straight to Telegram.
+An autonomous, serverless opportunity-discovery pipeline engineered to surface fully-funded international travel programs, cultural exchanges, global summits, tech conference speaker grants, sponsored hackathons, and airline error fares. It filters out pay-to-participate schemes, drafts tailored 1-tap copyable application pitches with Gemini AI, and delivers structured execution checklists straight to Telegram.
 
 Powered by Google Gemini API (`google-genai` SDK), Tavily Search API, and scheduled GitHub Actions workflows.
 
@@ -12,95 +12,64 @@ Powered by Google Gemini API (`google-genai` SDK), Tavily Search API, and schedu
 
 ## 🏗️ Architecture & Pipeline Flow
 
-The agent executes on a scheduled serverless cron aligned with US market sessions, querying market candidates, fetching real-time catalysts via Tavily, deduplicating tickers against git-persisted state, and dispatching structured risk-reward setups to Telegram.
+The agent runs on a scheduled serverless cron, querying global mobility and sponsorship opportunities via Tavily, deduplicating URLs against git-persisted state, drafting tailored application essays with Gemini, and dispatching curated briefings to Telegram.
 
 ```mermaid
 flowchart LR
-    A[Cron Trigger\nGitHub Actions] --> B[Market Screener &\nTavily Catalyst Search]
-    B --> C[Deduplication Engine\nseen_alerts.json State]
-    C --> D[Thesis Validation &\nR:R Structuring\nGemini API]
-    D --> E[Alert Formatting\nTelegram Bot API]
+    A[Cron Trigger<br/>GitHub Actions] --> B[Opportunity Scout<br/>Tavily Search API]
+    B --> C[Deduplication & Cooldown<br/>seen_alerts.json State]
+    C --> D[Eligibility Filter &<br/>Pitch Drafting<br/>Gemini API]
+    D --> E[Briefing Formatting<br/>Telegram Bot API]
     E --> F[Instant Telegram Alert]
-    E --> G[State Persistence\nGit Auto-Commit]
+    E --> G[State Persistence<br/>Git Auto-Commit]
 ```
 
 ---
 
 ## 🎯 Key Engineering Highlights
 
-- **Real-Time Catalyst Intelligence (Tavily Integration):** Queries live financial news, earnings releases, and sector catalysts via Tavily Search API to filter out technical setups lacking fundamental momentum.
-- **Asymmetric Risk-to-Reward Structuring:** Automatically calculates actionable Entry Zones, hard Stop-Loss (SL) levels, and tiered Take-Profit (TP) targets to enforce disciplined position sizing.
-- **Resilient Multi-Model Fallback:** Dynamically queries active Gemini models (`gemini-2.5-flash`, `gemini-2.0-flash`, etc.) with exponential backoff to guarantee uninterrupted execution under free-tier rate limits.
-- **GitOps State Ledger:** Commits `seen_alerts.json` back to repository state on every cron cycle via `actions-user` to guarantee idempotency and zero duplicate alerts.
-- **100% Serverless:** Operates with zero hosting or persistent infrastructure costs.
-
----
-
-## 📱 Live Sample Output (Telegram Notification)
-
-```text
-🎯 MULTIBAGGER HUNTER — SWING SETUP RADAR
-====================================
-
-🚀 $LUNR — Intuitive Machines, Inc.
-📊 Setup: Post-Pullback Support Reclaim | Catalyst: Lunar Contract Backlog
-
-💵 Execution Parameters:
-• Entry Zone : $12.10 – $12.30
-• Stop Loss  : $11.44 (-6.5% max risk)
-• Target 1   : $14.20 (+16.0%)
-• Target 2   : $16.50 (+34.8%)
-
-🧠 AI Thesis:
-"Strong institutional accumulation following aerospace contract milestones. Price is consolidating above key moving-average support with favorable R:R (>2.5x) ahead of upcoming mission catalysts."
-```
+- **Inclusive Opportunity Intelligence (Tavily Integration):** Scans live global announcements across both general and technical tracks—covering fully-funded summits, cultural exchanges, international volunteering, press/creator trips, speaker travel grants, and airline error fares.
+- **Anti-Paywall & Deadline Filtering:** Automatically discards expired deadlines and high-fee "self-funded / pay-to-volunteer" programs while generating ready-to-copy motivational essays or CFP abstracts tailored to each event.
+- **Resilient Multi-Model Fallback:** Dynamically discovers and switches across active Gemini models (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, etc.) with exponential backoff to guarantee uninterrupted execution under free-tier rate limits.
+- **GitOps State Ledger & Application Tracker:** Commits `seen_alerts.json` (with 7-day URL cooldown) and `travel_tracker.json` back to repository state on every cron cycle to prevent duplicate alerts and track active submissions.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Runtime:** Python 3.11+
-- **LLM Reasoning:** Google Gemini API (`google-genai` SDK with auto-model fallback)
-- **Catalyst & News Search:** Tavily Search API (`tavily-python` / REST)
-- **Orchestration:** GitHub Actions (`agent.yml`)
-- **Notification Service:** Telegram Bot API (`requests`)
-- **State Store:** Git-persisted JSON (`seen_alerts.json`)
+- **Orchestration:** GitHub Actions Cron Workflows
+- **Search & Discovery:** Tavily Search API
+- **Synthesis & Pitch Generation:** Google GenAI SDK (`google-genai`)
+- **Messaging Delivery:** Telegram Bot API (`requests` with auto-chunking)
+- **State Store:** Git-persisted JSON state (`seen_alerts.json`, `travel_tracker.json`)
 
 ---
 
 ## ⚙️ Environment Configuration
 
-Configure the following secrets in GitHub Repository Settings (`Settings -> Secrets and variables -> Actions`):
+Configure the following secrets in your repository settings (**Settings → Secrets and variables → Actions**):
 
-| Secret Name | Description |
-|---|---|
+| Variable | Description |
+| :--- | :--- |
 | `GEMINI_API_KEY` | Google AI Studio API Token |
 | `TAVILY_API_KEY` | Tavily Search API Token |
-| `TELEGRAM_BOT_TOKEN` | Bot API Token from `@BotFather` |
-| `TELEGRAM_CHAT_ID` | Telegram User or Channel ID |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot Token from `@BotFather` |
+| `TELEGRAM_CHAT_ID` | Personal chat ID for direct travel briefings |
+| `TELEGRAM_CHANNEL_ID` | *(Optional)* Target channel username or ID |
 
 ---
 
 ## 🚀 Local Execution
 
 ```bash
-# Clone repository
-git clone [https://github.com/riyankhamdani/multibagger-hunter.git](https://github.com/riyankhamdani/multibagger-hunter.git)
-cd multibagger-hunter
+# Clone the repository
+git clone [https://github.com/riyankhamdani/travel-agent.git](https://github.com/riyankhamdani/travel-agent.git)
+cd travel-agent
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Run screening pipeline
-export GEMINI_API_KEY="your-gemini-key"
-export TAVILY_API_KEY="your-tavily-key"
-export TELEGRAM_BOT_TOKEN="your-bot-token"
-export TELEGRAM_CHAT_ID="your-chat-id"
-
+# Run the radar
 python agent.py
 ```
-
----
-
-## ⚠️ Disclaimer
-*This project is built for automated market research and technical experimentation purposes only. All alerts, price targets, and risk levels generated by this pipeline do not constitute financial or investment advice.*
