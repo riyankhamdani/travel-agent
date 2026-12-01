@@ -26,37 +26,42 @@ CURRENT_YEAR = NOW_WIB.strftime("%Y")
 NEXT_YEAR = str(NOW_WIB.year + 1)
 CURRENT_MONTH_YEAR = NOW_WIB.strftime("%B %Y")
 
-# --- KATEGORI RADAR KELILING DUNIA GRATIS (UMUM + TECH INKLUSIF) ---
+# --- KATEGORI RADAR KELILING DUNIA GRATIS (100% ZERO-FEE / NOL MODAL) ---
 TRAVEL_QUERIES = [
     {
-        "category": "FULLY_FUNDED_GLOBAL_SUMMIT_CONFERENCE",
-        "label": "🌍 Fully-Funded Summit, Exchange & Tech Conference Grant",
+        "category": "ZERO_FEE_FULLY_FUNDED_SUMMIT_EXCHANGE",
+        "label": "🌍 Zero-Fee Fully-Funded Summit, Exchange & Conference Grant",
         "query": (
-            '("fully funded" OR "airfare covered" OR "flight and accommodation" OR "travel grant" OR "speaker reimbursement") '
-            '("international summit" OR "cultural exchange" OR "youth forum" OR "leadership fellowship" OR "developer conference" OR "open source summit") '
-            f'("apply now" OR "deadline" OR "open for applications" OR "call for proposals") {CURRENT_YEAR} {NEXT_YEAR} -closed -ended'
+            '("fully funded" OR "airfare covered" OR "flight and accommodation" OR "travel grant" OR "speaker travel support") '
+            '("no application fee" OR "free to apply" OR "government" OR "United Nations" OR "fellowship" OR "cultural exchange" OR "open source summit" OR "developer conference") '
+            f'("apply" OR "deadline" OR "open") {NEXT_YEAR} -closed -ended'
         ),
-        "days": 7,
+        "days": 30,
     },
     {
-        "category": "CREATOR_VOLUNTEER_HACKATHON_STIPEND",
-        "label": "🎥 Press/Creator Trip, Volunteering & Sponsored Hackathon",
+        "category": "ZERO_FEE_VOLUNTEER_HACKATHON_CREATOR",
+        "label": "🎥 Sponsored Hackathon, Volunteering & Creator Grant (Free)",
         "query": (
-            '("travel stipend" OR "flight stipend" OR "press trip" OR "creator trip" OR "sponsored trip" OR "fully funded volunteering") '
-            f'("international" OR "worldwide" OR "Asia" OR "Europe" OR "hackathon") {CURRENT_YEAR} {NEXT_YEAR} -closed'
+            '("travel stipend" OR "flight stipend" OR "fully funded volunteering" OR "sponsored trip" OR "travel grant") '
+            f'("international" OR "worldwide" OR "Asia" OR "Europe" OR "hackathon") {NEXT_YEAR} -closed'
         ),
-        "days": 7,
-    },
-    {
-        "category": "ERROR_FARE_DEALS",
-        "label": "💸 Airline Error Fare & Flash Promo",
-        "query": (
-            '("error fare" OR "mistake fare" OR "flash sale flight") '
-            f'("Jakarta" OR "Asia" OR "Europe" OR "international") {CURRENT_MONTH_YEAR}'
-        ),
-        "days": 4,
+        "days": 30,
     },
 ]
+
+# Filter regex lokal untuk membuang program yang memungut biaya pendaftaran/partisipasi
+PAID_PROGRAM_PATTERN = re.compile(
+    r"\b("
+    r"self[- ]funded\s+only|"
+    r"program\s+fee\s*(of|:)?\s*\$\d+|"
+    r"registration\s+fee\s*(of|:)?\s*\$\d+|"
+    r"application\s+fee\s*(of|:)?\s*\$\d+|"
+    r"delegate\s+fee\s*(of|:)?\s*\$\d+|"
+    r"participation\s+fee\s*(of|:)?\s*\$\d+|"
+    r"non[- ]refundable\s+fee"
+    r")\b",
+    re.IGNORECASE,
+)
 
 
 def load_json(path: str, default):
@@ -150,7 +155,7 @@ def search_travel_opportunities(seen_data: dict) -> list:
                     "api_key": TAVILY_API_KEY,
                     "query": cfg["query"],
                     "search_depth": "advanced",
-                    "max_results": 6,
+                    "max_results": 8,
                     "days": cfg["days"],
                 },
                 timeout=15,
@@ -168,11 +173,7 @@ def search_travel_opportunities(seen_data: dict) -> list:
                     continue
 
                 snippet = re.sub(r"\s+", " ", r.get("content", "")).strip()
-                if re.search(
-                    r"\b(self[- ]funded\s+only|program\s+fee\s+of\s+\$\d{3,}|registration\s+fee\s+\$\d{3,})\b",
-                    snippet,
-                    re.IGNORECASE,
-                ):
+                if PAID_PROGRAM_PATTERN.search(snippet):
                     continue
 
                 batch_urls.add(clean_url)
@@ -181,12 +182,12 @@ def search_travel_opportunities(seen_data: dict) -> list:
                     "title": r.get("title", "No Title"),
                     "url": raw_url,
                     "clean_url": clean_url,
-                    "snippet": snippet[:650],
+                    "snippet": snippet[:700],
                 })
         except Exception as e:
             print(f"[WARN] Gagal scan {cfg['category']}: {e}")
 
-    return candidates[:9]
+    return candidates[:10]
 
 
 def generate_with_fallback(client, prompt: str, temperature: float = 0.35) -> str:
@@ -245,29 +246,30 @@ def analyze_with_gemini(candidates: list) -> str:
     today_str = datetime.now(WIB).strftime("%d %B %Y")
 
     prompt = f"""
-Kamu adalah kurator spesialis perjalanan gratis & sponsor internasional untuk kandidat asal Jakarta, Indonesia (berlatar belakang Cloud/DevOps Engineer, namun terbuka untuk SEMUA jalur resmi baik umum maupun tech: pertukaran budaya, summit pemuda/profesional, conference speaker travel grant, hackathon bersponsor, volunteering internasional, press/creator trip, dan error fare tiket pesawat).
+Kamu adalah kurator spesialis perjalanan 100% GRATIS (ZERO-FEE / NOL MODAL) & sponsor internasional untuk kandidat asal Jakarta, Indonesia (berlatar belakang Cloud/DevOps Engineer, namun terbuka untuk SEMUA jalur resmi baik umum maupun tech: pertukaran budaya pemerintah/PBB, summit pemuda/profesional gratis daftar, conference speaker travel grant, hackathon bersponsor, volunteering internasional tanpa biaya, dan press/creator trip).
 Tanggal hari ini: {today_str}.
 
 Evaluasi daftar kandidat berikut:
 {json.dumps(candidates, indent=2)}
 
 Tugas & Aturan Ketat:
-1. Buang semua program yang deadline-nya sudah lewat sebelum {today_str}, atau yang mengharuskan peserta membayar biaya partisipasi mahal (pay-to-volunteer / self-funded).
-2. Jika TIDAK ADA peluang gratis/bersponsor yang valid dan masih buka hari ini, jawab persis satu kalimat:
-"HOLD / WAIT — Belum ada peluang travel fully-funded atau error fare valid hari ini."
-3. Jika ADA peluang valid:
-   - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar menanggung tiket pesawat & akomodasi, atau error fare paling ekstrem).
+1. ZERO-MODAL FILTER: Tolak keras semua program yang memungut biaya pendaftaran (application fee / registration fee / delegate fee) sekecil apa pun, atau yang mewajibkan peserta menanggung tiket pesawat sendiri (self-funded / partially funded). Hanya loloskan program yang 100% gratis mendaftar dan menanggung penuh tiket pesawat + akomodasi.
+2. Buang semua program yang deadline-nya sudah lewat sebelum {today_str}.
+3. Jika TIDAK ADA peluang 100% gratis (zero-fee fully funded) yang valid dan masih buka hari ini, jawab persis satu kalimat:
+"HOLD / WAIT — Belum ada peluang travel 100% gratis (zero-fee fully funded) yang valid hari ini."
+4. Jika ADA peluang valid:
+   - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar gratis daftar & menanggung tiket pesawat + akomodasi).
    - Racik **Draf Essay / Motivational Pitch / CFP Abstract (Tap-to-Copy)** dalam bahasa Inggris yang tulus, persuasif, dan natural (maksimal 115 kata) disesuaikan dengan jenis acaranya (jika acara tech/konferensi, tonjolkan pengalaman Cloud/K8s/AI infra; jika acara umum/cultural exchange, tonjolkan dampak komunitas & kolaborasi lintas budaya). Tempatkan murni di dalam tag <code>...</code>.
    - Berikan **3 Langkah Eksekusi Cepat** (dokumen, tenggat, dan tips lolos seleksi).
-   - Rangkum maksimal **2–3 peluang cadangan** di bagian Radar Singkat.
-4. WAJIB gunakan ONLY URL persis dari data di atas (jangan mengarang URL).
-5. Format output murni memakai tag HTML Telegram (<b>, <i>, <code>). DILARANG memakai Markdown (** atau ```). Escape '<' dan '>' mentah menjadi &lt; atau &gt;.
+   - Rangkum maksimal **2–3 peluang cadangan** yang juga 100% gratis di bagian Radar Singkat.
+5. WAJIB gunakan ONLY URL persis dari data di atas (jangan mengarang URL).
+6. Format output murni memakai tag HTML Telegram (<b>, <i>, <code>). DILARANG memakai Markdown (** atau ```). Escape '<' dan '>' mentah menjadi &lt; atau &gt;.
 
 Gunakan struktur persis ini:
 
-🎯 <b>TARGET UTAMA (FULLY FUNDED / SPONSORED)</b>
+🎯 <b>TARGET UTAMA (100% ZERO-FEE / FULLY FUNDED)</b>
 - <b>[Nama Program / Konferensi / Destinasi]</b>
-  💰 <b>Fasilitas Ditanggung:</b> [Tiket PP / Hotel / Visa / Uang Saku]
+  💰 <b>Fasilitas Ditanggung:</b> [Tiket PP / Hotel / Visa / Uang Saku — Gratis Daftar]
   ⏳ <b>Deadline &amp; Syarat:</b> [Info singkat]
   🔗 <b>Link Resmi:</b> [URL persis dari data]
 
@@ -279,7 +281,7 @@ Gunakan struktur persis ini:
 2. [Langkah 2]
 3. [Langkah 3]
 
-⚡ <b>RADAR PELUANG CADANGAN</b>
+⚡ <b>RADAR PELUANG CADANGAN (ZERO-FEE)</b>
 - <b>[Judul]</b> — [1 kalimat ringkas] ([URL persis dari data])
 """
     return generate_with_fallback(client, prompt, temperature=0.35)
@@ -329,7 +331,7 @@ def main():
 
     hits = search_travel_opportunities(seen)
     if not hits and not status_messages:
-        print("Tidak ada peluang travel gratis baru hari ini.")
+        print("Tidak ada peluang travel 100% gratis baru hari ini.")
         return
 
     body_parts = []
@@ -348,7 +350,7 @@ def main():
             save_json(SEEN_FILE, seen)
     else:
         body_parts.append(
-            "💤 <b>RADAR TRAVEL:</b> HOLD / WAIT — Belum ada program fully-funded baru hari ini."
+            "💤 <b>RADAR TRAVEL:</b> HOLD / WAIT — Belum ada program 100% gratis (zero-fee fully funded) baru hari ini."
         )
 
     now_wib = datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
