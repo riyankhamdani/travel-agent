@@ -1,4 +1,4 @@
-name: Multibagger Hunter Agent
+name: Travel Agent
 
 on:
   workflow_dispatch:
