@@ -3,11 +3,12 @@ name: Travel Agent
 on:
   workflow_dispatch:
   schedule:
-    # Jalan otomatis tiap hari pukul 07:00 WIB (00:00 UTC) pasca market US tutup
+    # Jalan otomatis tiap hari pukul 07:00 WIB (00:00 UTC)
     - cron: '0 0 * * *'
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   hunt:
@@ -24,18 +25,31 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Multibagger Agent
+      - name: Run Travel Agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
         run: python agent.py
 
-      - name: Commit updated seen_alerts.json
+      - name: Commit updated state
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add seen_alerts.json
-          git diff --staged --quiet || git commit -m "chore: update seen alerts"
+          git add seen_alerts.json travel_tracker.json || true
+          git diff --staged --quiet || git commit -m "chore: update travel state [skip ci]"
           git push
+
+      - name: Cleanup Old Workflow Runs (Keep Latest 5)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run list --workflow="${{ github.workflow }}" --limit 100 --json databaseId -q '.[5:].[].databaseId' | while read -r run_id; do
+            if [ -n "$run_id" ]; then
+              echo "Deleting old run ID: $run_id"
+              gh api -X DELETE "/repos/${{ github.repository }}/actions/runs/$run_id" || true
+            fi
+          done
