@@ -75,13 +75,13 @@ def save_json(path: str, data):
 
 
 def load_tracker() -> dict:
-    """Melacak program perjalanan yang sedang kamu lamar agar bot mengingatkan progresnya."""
+    """Melacak program perjalanan yang sedang dilamar agar bot mengingatkan progresnya."""
     default_state = {
         "active_application": {
-            "program_name": None,  # Contoh: "KubeCon Speaker Grant / JENESYS Japan"
+            "program_name": None,
             "destination": None,
             "deadline": None,
-            "status": None,        # Contoh: "Drafting Essay / Submitted"
+            "status": None,
         }
     }
     if not os.path.exists(APPLICATION_FILE):
@@ -140,11 +140,12 @@ def check_active_application(tracker_data: dict):
 def search_travel_opportunities(seen_data: dict) -> list:
     candidates = []
     batch_urls = set()
+    tavily_endpoint = "https://" + "api.tavily.com/search"
 
     for cfg in TRAVEL_QUERIES:
         try:
             res = requests.post(
-                "https://api.tavily.com/search",
+                tavily_endpoint,
                 json={
                     "api_key": TAVILY_API_KEY,
                     "query": cfg["query"],
@@ -167,7 +168,6 @@ def search_travel_opportunities(seen_data: dict) -> list:
                     continue
 
                 snippet = re.sub(r"\s+", " ", r.get("content", "")).strip()
-                # Filter dini: buang program berbayar (pay-to-volunteer / self-funded wajib)
                 if re.search(
                     r"\b(self[- ]funded\s+only|program\s+fee\s+of\s+\$\d{3,}|registration\s+fee\s+\$\d{3,})\b",
                     snippet,
@@ -190,18 +190,28 @@ def search_travel_opportunities(seen_data: dict) -> list:
 
 
 def generate_with_fallback(client, prompt: str, temperature: float = 0.35) -> str:
-    candidate_models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    preferred = [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3-flash",
+    ]
+    excluded = ("embedding", "image", "tts", "audio", "video", "veo", "imagen", "robotics", "computer-use")
+    candidate_models = []
+
     try:
         active = [m.name.replace("models/", "") for m in client.models.list()]
+        for pref in preferred:
+            if pref in active:
+                candidate_models.append(pref)
         for m in active:
-            if (
-                "gemini" in m
-                and not any(k in m for k in ("embedding", "image", "tts", "audio", "video"))
-                and m not in candidate_models
-            ):
+            if "gemini" in m and not any(k in m for k in excluded) and m not in candidate_models:
                 candidate_models.append(m)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[WARN] Gagal list model dinamis ({e}), memakai fallback default.")
+
+    if not candidate_models:
+        candidate_models = preferred
 
     config = types.GenerateContentConfig(
         temperature=temperature,
@@ -209,6 +219,7 @@ def generate_with_fallback(client, prompt: str, temperature: float = 0.35) -> st
     )
 
     for model_name in candidate_models:
+        print(f"🔄 Mencoba model: {model_name}")
         for attempt in range(1, 3):
             try:
                 response = client.models.generate_content(
@@ -217,11 +228,12 @@ def generate_with_fallback(client, prompt: str, temperature: float = 0.35) -> st
                     config=config,
                 )
                 if response and response.text:
+                    print(f"✅ Sukses generate dengan {model_name}")
                     return response.text.strip()
             except Exception as e:
                 err_msg = str(e)
-                print(f"[WARN] {model_name} percobaan {attempt}/2 gagal: {err_msg[:120]}")
-                if any(k in err_msg.lower() for k in ("404", "not found", "deprecated", "limit: 0")):
+                print(f"[WARN] {model_name} percobaan {attempt}/2 gagal: {err_msg[:150]}")
+                if any(k in err_msg.lower() for k in ("404", "not found", "deprecated", "limit: 0", "no longer available")):
                     break
                 time.sleep((6 * attempt) + random.uniform(1.0, 2.5))
 
@@ -274,7 +286,8 @@ Gunakan struktur persis ini:
 
 
 def send_telegram(message: str) -> bool:
-    url = f"[https://api.telegram.org/bot](https://api.telegram.org/bot){TELEGRAM_BOT_TOKEN.strip()}/sendMessage"
+    token = TELEGRAM_BOT_TOKEN.strip()
+    url = "https://" + "api.telegram.org/bot" + token + "/sendMessage"
     targets = list(
         dict.fromkeys([c.strip() for c in [TELEGRAM_CHAT_ID, TELEGRAM_CHANNEL_ID] if c and c.strip()])
     )
@@ -329,7 +342,6 @@ def main():
             body_parts.append(analysis)
             for item in hits:
                 seen[item["clean_url"]] = time.time()
-            # Pangkas riwayat lama agar ukuran file JSON tetap ramping (maks 1500 entri)
             if len(seen) > 1500:
                 sorted_items = sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:1500]
                 seen = dict(sorted_items)
@@ -342,7 +354,7 @@ def main():
     now_wib = datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
     header = f"✈️ <b>WORLD TRAVEL &amp; SPONSORSHIP RADAR</b>\n📅 {now_wib}\n\n"
     if send_telegram(header + "\n\n---\n\n".join(body_parts)):
-        print("Laporan travel & sponsorship berhasil dikirim ke Telegram.")
+        print("✅ Laporan travel & sponsorship berhasil dikirim ke Telegram.")
     else:
         print("[WARN] Gagal mengirim laporan ke Telegram.")
 
