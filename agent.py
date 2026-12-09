@@ -26,39 +26,63 @@ CURRENT_YEAR = NOW_WIB.strftime("%Y")
 NEXT_YEAR = str(NOW_WIB.year + 1)
 CURRENT_MONTH_YEAR = NOW_WIB.strftime("%B %Y")
 
-# --- KATEGORI RADAR KELILING DUNIA GRATIS (100% ZERO-FEE / NOL MODAL) ---
+# --- KATEGORI RADAR KELILING DUNIA GRATIS (100% ZERO-FEE & TERVERIFIKASI) ---
 TRAVEL_QUERIES = [
     {
-        "category": "ZERO_FEE_FULLY_FUNDED_SUMMIT_EXCHANGE",
-        "label": "🌍 Zero-Fee Fully-Funded Summit, Exchange & Conference Grant",
+        "category": "TECH_OSS_CONFERENCE_TRAVEL_GRANT",
+        "label": "💻 Tech & Open-Source Conference Travel Grant / CFP (100% Free)",
         "query": (
-            '("fully funded" OR "airfare covered" OR "flight and accommodation" OR "travel grant" OR "speaker travel support") '
-            '("no application fee" OR "free to apply" OR "government" OR "United Nations" OR "fellowship" OR "cultural exchange" OR "open source summit" OR "developer conference") '
+            '("travel grant" OR "travel funding" OR "diversity scholarship" OR "speaker travel support") '
+            '("KubeCon" OR "Linux Foundation" OR "CNCF" OR "Open Source Summit" OR "PyCon" OR "SREcon" OR "HashiConf" OR "FOSSASIA") '
             f'("apply" OR "deadline" OR "open") {NEXT_YEAR} -closed -ended'
         ),
         "days": 30,
     },
     {
-        "category": "ZERO_FEE_VOLUNTEER_HACKATHON_CREATOR",
-        "label": "🎥 Sponsored Hackathon, Volunteering & Creator Grant (Free)",
+        "category": "VERIFIED_GOV_UN_FELLOWSHIP_EXCHANGE",
+        "label": "🌍 Verified Government, UN & Global Fellowship (Zero-Fee)",
         "query": (
-            '("travel stipend" OR "flight stipend" OR "fully funded volunteering" OR "sponsored trip" OR "travel grant") '
-            f'("international" OR "worldwide" OR "Asia" OR "Europe" OR "hackathon") {NEXT_YEAR} -closed'
+            '("fully funded" OR "airfare covered" OR "round-trip airfare") '
+            '("no application fee" OR "free to apply") '
+            '("United Nations" OR "fellowship" OR "cultural exchange" OR "hackathon" OR "developer") '
+            f'("apply" OR "deadline") {NEXT_YEAR} -closed -ended'
         ),
         "days": 30,
     },
 ]
 
-# Filter regex lokal untuk membuang program yang memungut biaya pendaftaran/partisipasi
+# Blokir domain media sosial & portal agregator spam/clickbait
+BLOCKED_DOMAINS = (
+    "instagram.com",
+    "facebook.com",
+    "tiktok.com",
+    "twitter.com",
+    "x.com",
+    "youtube.com",
+    "pinterest.com",
+    "linkedin.com",
+    "opportunitiescorners",
+    "youthopportunitieshub",
+    "opportunitydesk",
+    "scholars4dev",
+    "webuildvalue",
+)
+
+# Filter regex lokal untuk membuang program berbayar / kedok "fully funded"
 PAID_PROGRAM_PATTERN = re.compile(
     r"\b("
-    r"self[- ]funded\s+only|"
-    r"program\s+fee\s*(of|:)?\s*\$\d+|"
-    r"registration\s+fee\s*(of|:)?\s*\$\d+|"
-    r"application\s+fee\s*(of|:)?\s*\$\d+|"
-    r"delegate\s+fee\s*(of|:)?\s*\$\d+|"
-    r"participation\s+fee\s*(of|:)?\s*\$\d+|"
-    r"non[- ]refundable\s+fee"
+    r"self[- ]funded|"
+    r"partial(ly)?\s+funded|"
+    r"program\s+fee|"
+    r"registration\s+fee|"
+    r"application\s+fee|"
+    r"delegate\s+fee|"
+    r"participation\s+fee|"
+    r"accommodation\s+fee|"
+    r"processing\s+fee|"
+    r"non[- ]refundable\s+fee|"
+    r"early[- ]bird\s+ticket|"
+    r"aged?\s+1[5-8]\s*[-–to]+\s*4[0-9]"
     r")\b",
     re.IGNORECASE,
 )
@@ -157,6 +181,7 @@ def search_travel_opportunities(seen_data: dict) -> list:
                     "search_depth": "advanced",
                     "max_results": 8,
                     "days": cfg["days"],
+                    "exclude_domains": list(BLOCKED_DOMAINS),
                 },
                 timeout=15,
             )
@@ -169,17 +194,25 @@ def search_travel_opportunities(seen_data: dict) -> list:
                 clean_url = normalize_url(raw_url)
                 if not clean_url or clean_url in batch_urls:
                     continue
+
+                domain = urlparse(clean_url).netloc.lower()
+                if any(bad in domain for bad in BLOCKED_DOMAINS):
+                    continue
+
                 if is_recently_alerted(clean_url, seen_data):
                     continue
 
+                title = r.get("title", "No Title")
                 snippet = re.sub(r"\s+", " ", r.get("content", "")).strip()
-                if PAID_PROGRAM_PATTERN.search(snippet):
+                combined_text = f"{title} {snippet}"
+
+                if PAID_PROGRAM_PATTERN.search(combined_text):
                     continue
 
                 batch_urls.add(clean_url)
                 candidates.append({
                     "category": cfg["label"],
-                    "title": r.get("title", "No Title"),
+                    "title": title,
                     "url": raw_url,
                     "clean_url": clean_url,
                     "snippet": snippet[:700],
@@ -253,15 +286,15 @@ Evaluasi daftar kandidat berikut:
 {json.dumps(candidates, indent=2)}
 
 Tugas & Aturan Ketat:
-1. ZERO-MODAL FILTER: Tolak keras semua program yang memungut biaya pendaftaran (application fee / registration fee / delegate fee) sekecil apa pun, atau yang mewajibkan peserta menanggung tiket pesawat sendiri (self-funded / partially funded). Hanya loloskan program yang 100% gratis mendaftar dan menanggung penuh tiket pesawat + akomodasi.
+1. ZERO-MODAL & ANTI-SCAM FILTER: Tolak keras semua program yang memungut biaya pendaftaran/delegasi sekecil apa pun, program "self-funded" atau "partially funded", konferensi umum dengan rentang usia tidak masuk akal (misal 17–47 tahun), serta tautan media sosial/blog agregator tidak resmi. Hanya loloskan halaman resmi penyelenggara (misalnya Linux Foundation, CNCF, lembaga pemerintah, PBB, universitas, atau penyelenggara hackathon/konferensi teknologi resmi) yang 100% gratis mendaftar dan menanggung penuh tiket pesawat + akomodasi.
 2. Buang semua program yang deadline-nya sudah lewat sebelum {today_str}.
 3. Jika TIDAK ADA peluang 100% gratis (zero-fee fully funded) yang valid dan masih buka hari ini, jawab persis satu kalimat:
 "HOLD / WAIT — Belum ada peluang travel 100% gratis (zero-fee fully funded) yang valid hari ini."
 4. Jika ADA peluang valid:
-   - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar gratis daftar & menanggung tiket pesawat + akomodasi).
-   - Racik **Draf Essay / Motivational Pitch / CFP Abstract (Tap-to-Copy)** dalam bahasa Inggris yang tulus, persuasif, dan natural (maksimal 115 kata) disesuaikan dengan jenis acaranya (jika acara tech/konferensi, tonjolkan pengalaman Cloud/K8s/AI infra; jika acara umum/cultural exchange, tonjolkan dampak komunitas & kolaborasi lintas budaya). Tempatkan murni di dalam tag <code>...</code>.
-   - Berikan **3 Langkah Eksekusi Cepat** (dokumen, tenggat, dan tips lolos seleksi).
-   - Rangkum maksimal **2–3 peluang cadangan** yang juga 100% gratis di bagian Radar Singkat.
+  - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar gratis daftar & menanggung tiket pesawat + akomodasi).
+  - Racik **Draf Essay / Motivational Pitch / CFP Abstract (Tap-to-Copy)** dalam bahasa Inggris yang tulus, persuasif, dan natural (maksimal 115 kata) disesuaikan dengan jenis acaranya (jika acara tech/konferensi, tonjolkan pengalaman Cloud/K8s/AI infra; jika acara umum/cultural exchange, tonjolkan dampak komunitas & kolaborasi lintas budaya). Tempatkan murni di dalam tag <code>...</code>.
+  - Berikan **3 Langkah Eksekusi Cepat** (dokumen, tenggat, dan tips lolos seleksi).
+  - Rangkum maksimal **2–3 peluang cadangan** yang juga 100% gratis di bagian Radar Singkat.
 5. WAJIB gunakan ONLY URL persis dari data di atas (jangan mengarang URL).
 6. Format output murni memakai tag HTML Telegram (<b>, <i>, <code>). DILARANG memakai Markdown (** atau ```). Escape '<' dan '>' mentah menjadi &lt; atau &gt;.
 
