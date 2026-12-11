@@ -26,26 +26,27 @@ CURRENT_YEAR = NOW_WIB.strftime("%Y")
 NEXT_YEAR = str(NOW_WIB.year + 1)
 CURRENT_MONTH_YEAR = NOW_WIB.strftime("%B %Y")
 
-# --- KATEGORI RADAR KELILING DUNIA GRATIS (100% ZERO-FEE & TERVERIFIKASI) ---
+# --- KATEGORI RADAR KELILING DUNIA GRATIS (100% UPFRONT / TANPA TALANGAN) ---
 TRAVEL_QUERIES = [
     {
-        "category": "TECH_OSS_CONFERENCE_TRAVEL_GRANT",
-        "label": "💻 Tech & Open-Source Conference Travel Grant / CFP (100% Free)",
+        "category": "UPFRONT_TECH_CLOUD_GRANTS",
+        "label": "💻 Tech & Cloud Upfront Travel Grant / Fellowship (No Reimbursement)",
         "query": (
-            '("travel grant" OR "travel funding" OR "diversity scholarship" OR "speaker travel support") '
-            '("KubeCon" OR "Linux Foundation" OR "CNCF" OR "Open Source Summit" OR "PyCon" OR "SREcon" OR "HashiConf" OR "FOSSASIA") '
-            f'("apply" OR "deadline" OR "open") {NEXT_YEAR} -closed -ended'
+            '("fully funded" OR "airfare provided" OR "flights and accommodation provided" OR "visa support") '
+            '("AWS" OR "Google" OR "GitHub" OR "Mozilla" OR "Wikimedia" OR "Internet Society" OR "ICANN") '
+            '("fellowship" OR "grant" OR "summit" OR "developer") '
+            f'("apply" OR "deadline" OR "applications open") {NEXT_YEAR} -reimbursement -reimbursed -closed'
         ),
         "days": 30,
     },
     {
-        "category": "VERIFIED_GOV_UN_FELLOWSHIP_EXCHANGE",
-        "label": "🌍 Verified Government, UN & Global Fellowship (Zero-Fee)",
+        "category": "UPFRONT_GOV_UN_SHORT_COURSES",
+        "label": "🌍 Upfront Gov, UN & International Short Course / Exchange (0 Modal)",
         "query": (
-            '("fully funded" OR "airfare covered" OR "round-trip airfare") '
-            '("no application fee" OR "free to apply") '
-            '("United Nations" OR "fellowship" OR "cultural exchange" OR "hackathon" OR "developer") '
-            f'("apply" OR "deadline") {NEXT_YEAR} -closed -ended'
+            '("fully funded" OR "round-trip airfare" OR "return airfare") '
+            '("visa fees" OR "stipend" OR "living allowance") '
+            '("Australia Awards" OR "KOICA" OR "JICA" OR "Erasmus" OR "United Nations" OR "fellowship") '
+            f'("apply" OR "deadline") {NEXT_YEAR} -reimbursement -closed -ended'
         ),
         "days": 30,
     },
@@ -68,9 +69,13 @@ BLOCKED_DOMAINS = (
     "webuildvalue",
 )
 
-# Filter regex lokal untuk membuang program berbayar / kedok "fully funded"
+# Filter regex lokal untuk membuang program berbayar & skema talangan (reimbursement)
 PAID_PROGRAM_PATTERN = re.compile(
     r"\b("
+    r"reimbursement|"
+    r"reimbursed|"
+    r"reimburse|"
+    r"proof\s+of\s+attendance|"
     r"self[- ]funded|"
     r"partial(ly)?\s+funded|"
     r"program\s+fee|"
@@ -279,30 +284,30 @@ def analyze_with_gemini(candidates: list) -> str:
     today_str = datetime.now(WIB).strftime("%d %B %Y")
 
     prompt = f"""
-Kamu adalah kurator spesialis perjalanan 100% GRATIS (ZERO-FEE / NOL MODAL) & sponsor internasional untuk kandidat asal Jakarta, Indonesia (berlatar belakang Cloud/DevOps Engineer, namun terbuka untuk SEMUA jalur resmi baik umum maupun tech: pertukaran budaya pemerintah/PBB, summit pemuda/profesional gratis daftar, conference speaker travel grant, hackathon bersponsor, volunteering internasional tanpa biaya, dan press/creator trip).
+Kamu adalah kurator spesialis perjalanan 100% GRATIS DI MUKA (UPFRONT ZERO-MODAL / NO REIMBURSEMENT) & sponsor internasional untuk kandidat asal Jakarta, Indonesia (berlatar belakang Data & Cloud/DevOps Engineer, terbuka untuk SEMUA jalur resmi baik umum maupun tech: short course/pertukaran pemerintah & PBB, fellowship/grant vendor cloud, summit profesional gratis daftar, conference speaker direct travel booking, dan hackathon bersponsor).
 Tanggal hari ini: {today_str}.
 
 Evaluasi daftar kandidat berikut:
 {json.dumps(candidates, indent=2)}
 
 Tugas & Aturan Ketat:
-1. ZERO-MODAL & ANTI-SCAM FILTER: Tolak keras semua program yang memungut biaya pendaftaran/delegasi sekecil apa pun, program "self-funded" atau "partially funded", konferensi umum dengan rentang usia tidak masuk akal (misal 17–47 tahun), serta tautan media sosial/blog agregator tidak resmi. Hanya loloskan halaman resmi penyelenggara (misalnya Linux Foundation, CNCF, lembaga pemerintah, PBB, universitas, atau penyelenggara hackathon/konferensi teknologi resmi) yang 100% gratis mendaftar dan menanggung penuh tiket pesawat + akomodasi.
+1. ZERO-MODAL & ANTI-REIMBURSEMENT FILTER: Tolak keras semua program yang menggunakan sistem REIMBURSEMENT (peserta wajib beli tiket/hotel dulu baru diganti setelah acara, seperti Linux Foundation/CNCF Travel Fund), program yang tidak menanggung biaya visa, program dengan biaya pendaftaran/delegasi sekecil apa pun, "self-funded"/"partially funded", konferensi umum dengan rentang usia tidak masuk akal (misal 17–47 tahun), serta tautan media sosial/blog agregator tidak resmi. Hanya loloskan halaman resmi penyelenggara yang menanggung dan membelikan tiket pesawat PP + akomodasi DI MUKA (upfront / direct booking).
 2. Buang semua program yang deadline-nya sudah lewat sebelum {today_str}.
-3. Jika TIDAK ADA peluang 100% gratis (zero-fee fully funded) yang valid dan masih buka hari ini, jawab persis satu kalimat:
-"HOLD / WAIT — Belum ada peluang travel 100% gratis (zero-fee fully funded) yang valid hari ini."
+3. Jika TIDAK ADA peluang 100% gratis di muka (upfront fully funded) yang valid dan masih buka hari ini, jawab persis satu kalimat:
+"HOLD / WAIT — Belum ada peluang travel 100% gratis di muka (upfront fully funded) yang valid hari ini."
 4. Jika ADA peluang valid:
-  - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar gratis daftar & menanggung tiket pesawat + akomodasi).
-  - Racik **Draf Essay / Motivational Pitch / CFP Abstract (Tap-to-Copy)** dalam bahasa Inggris yang tulus, persuasif, dan natural (maksimal 115 kata) disesuaikan dengan jenis acaranya (jika acara tech/konferensi, tonjolkan pengalaman Cloud/K8s/AI infra; jika acara umum/cultural exchange, tonjolkan dampak komunitas & kolaborasi lintas budaya). Tempatkan murni di dalam tag <code>...</code>.
+  - Pilih **1 Target Utama Terbaik** (baik jalur umum maupun tech yang benar-benar gratis daftar & tiket pesawat + akomodasinya dibelikan/ditanggung langsung di muka).
+  - Racik **Draf Essay / Motivational Pitch / CFP Abstract (Tap-to-Copy)** dalam bahasa Inggris yang tulus, persuasif, dan natural (maksimal 115 kata) disesuaikan dengan jenis acaranya (jika acara tech/konferensi, tonjolkan pengalaman Data/Cloud/K8s/AI infra; jika acara umum/short course/exchange, tonjolkan dampak komunitas & kolaborasi lintas budaya). Tempatkan murni di dalam tag <code>...</code>.
   - Berikan **3 Langkah Eksekusi Cepat** (dokumen, tenggat, dan tips lolos seleksi).
-  - Rangkum maksimal **2–3 peluang cadangan** yang juga 100% gratis di bagian Radar Singkat.
+  - Rangkum maksimal **2–3 peluang cadangan** yang juga 100% gratis di muka di bagian Radar Singkat.
 5. WAJIB gunakan ONLY URL persis dari data di atas (jangan mengarang URL).
 6. Format output murni memakai tag HTML Telegram (<b>, <i>, <code>). DILARANG memakai Markdown (** atau ```). Escape '<' dan '>' mentah menjadi &lt; atau &gt;.
 
 Gunakan struktur persis ini:
 
-🎯 <b>TARGET UTAMA (100% ZERO-FEE / FULLY FUNDED)</b>
+🎯 <b>TARGET UTAMA (100% UPFRONT / FULLY FUNDED)</b>
 - <b>[Nama Program / Konferensi / Destinasi]</b>
-  💰 <b>Fasilitas Ditanggung:</b> [Tiket PP / Hotel / Visa / Uang Saku — Gratis Daftar]
+  💰 <b>Fasilitas Ditanggung:</b> [Tiket PP / Hotel / Visa / Uang Saku — Direct Booking]
   ⏳ <b>Deadline &amp; Syarat:</b> [Info singkat]
   🔗 <b>Link Resmi:</b> [URL persis dari data]
 
@@ -314,7 +319,7 @@ Gunakan struktur persis ini:
 2. [Langkah 2]
 3. [Langkah 3]
 
-⚡ <b>RADAR PELUANG CADANGAN (ZERO-FEE)</b>
+⚡ <b>RADAR PELUANG CADANGAN (UPFRONT ZERO-FEE)</b>
 - <b>[Judul]</b> — [1 kalimat ringkas] ([URL persis dari data])
 """
     return generate_with_fallback(client, prompt, temperature=0.35)
@@ -364,7 +369,7 @@ def main():
 
     hits = search_travel_opportunities(seen)
     if not hits and not status_messages:
-        print("Tidak ada peluang travel 100% gratis baru hari ini.")
+        print("Tidak ada peluang travel 100% gratis di muka baru hari ini.")
         return
 
     body_parts = []
@@ -383,7 +388,7 @@ def main():
             save_json(SEEN_FILE, seen)
     else:
         body_parts.append(
-            "💤 <b>RADAR TRAVEL:</b> HOLD / WAIT — Belum ada program 100% gratis (zero-fee fully funded) baru hari ini."
+            "💤 <b>RADAR TRAVEL:</b> HOLD / WAIT — Belum ada program 100% gratis di muka (upfront fully funded) baru hari ini."
         )
 
     now_wib = datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
